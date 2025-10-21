@@ -1,0 +1,57 @@
+version: '3.8'
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata7:/var/lib/postgresql/data
+  node:
+    image: trufflesuite/ganache-cli:latest
+    command: >
+      ganache-cli -h 0.0.0.0 -p 8545 -a 10 -e 10000
+      --account="0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80,100000000000000000000"
+      --account="0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d,100000000000000000000"
+    ports:
+      - "8545:8545"
+  backend:
+    build: ./backend
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - ETH_NODE_URL=${ETH_NODE_URL}
+      - PRIVATE_KEY=${PRIVATE_KEY}
+      - TOKEN_ADDRESS=${TOKEN_ADDRESS}
+      - TOKEN_DECIMALS=${TOKEN_DECIMALS}
+      - CHAIN_ID=${CHAIN_ID}
+    volumes:
+      - ./backend:/app
+      - ./contracts/abi:/app/abi:ro
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+      - node
+  backend2:
+    image: stable-mvp-backend2:latest
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgres@db:5432/postgres?sslmode=disable
+      - ETH_NODE_URL=http://node:8545
+      - PRIVATE_KEY=${PRIVATE_KEY}
+      - TOKEN_ADDRESS=${TOKEN_ADDRESS}
+      - TOKEN_DECIMALS=${TOKEN_DECIMALS}
+      - CHAIN_ID=${CHAIN_ID}
+      - ABI_PATH=/app/abi/USDCMock.abi.json
+    volumes:
+      - ./contracts/abi:/app/abi:ro
+    ports:
+      - "8001:8000"
+    depends_on:
+      - db
+      - node
+
+volumes:
+  pgdata7:
